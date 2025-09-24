@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import "./App.css";
 import { supabase } from "./supabaseClient";
 
@@ -28,6 +28,7 @@ const getTimeAgoString = (timestamp) => {
 
 function App() {
   const [latestCheckin, setLatestCheckin] = useState(null);
+  const [hasFetched, setHasFetched] = useState(false);
 
   const fetchCheckin = async () => {
     const { data, error } = await supabase
@@ -40,14 +41,11 @@ function App() {
       console.error("Kunde inte hämta checkin:", error);
     } else {
       setLatestCheckin(data.latest_checkin);
+      setHasFetched(true);
     }
   };
 
-  useEffect(() => {
-    fetchCheckin();
-  }, []);
-
-  const handleClick = async () => {
+  const checkin = async () => {
     const { error } = await supabase
       .from("LatestCheckin")
       .update({ latest_checkin: new Date().toISOString() })
@@ -60,27 +58,57 @@ function App() {
       fetchCheckin();
     }
   };
+  const checkout = async () => {
+    const { error } = await supabase
+      .from("LatestCheckin")
+      .update({ latest_checkin: null })
+      .eq("id", 1);
+
+    if (error) {
+      console.error("Fel vid uppdatering:", error);
+    } else {
+      console.log("Uppdatering lyckades!");
+      fetchCheckin();
+    }
+  };
+
+  useEffect(() => {
+    const { pathname } = window.location;
+    if (pathname === "/checkin") {
+      checkin();
+    } else if (pathname === "/checkout") {
+      checkout();
+    } else {
+      fetchCheckin();
+    }
+  }, []);
+
+  const content = useMemo(() => {
+    if (!hasFetched) return null;
+    if (latestCheckin)
+      return (
+        <>
+          <h1>
+            {new Date(latestCheckin).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </h1>
+          <p>
+            Det är {getTimeAgoString(latestCheckin)} sedan någon checkade in på
+            tennisbanan.
+          </p>
+          <button onClick={checkin}>
+            <p>Checka in</p>
+          </button>
+        </>
+      );
+    return <p>Tennisbanan är ledig!</p>;
+  }, [hasFetched, latestCheckin]);
+
   return (
     <div className="App">
-      <header className="App-header">
-        {latestCheckin && (
-          <>
-            <h1>
-              {new Date(latestCheckin).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
-            </h1>
-            <p>
-              Det är {getTimeAgoString(latestCheckin)} sedan någon checkade in
-              på tennisbanan.
-            </p>
-            <button onClick={handleClick}>
-              <p>Checka in</p>
-            </button>
-          </>
-        )}
-      </header>
+      <header className="App-header">{content}</header>
     </div>
   );
 }

@@ -98,9 +98,9 @@ function App() {
             Det är {getTimeAgoString(latestCheckin)} sedan någon checkade in på
             tennisbanan.
           </p>
-          <button onClick={checkin}>
+          {/* <button onClick={checkin}>
             <p>Checka in</p>
-          </button>
+          </button> */}
         </>
       );
     return <p>Tennisbanan är ledig!</p>;

@@ -81,6 +81,7 @@ function App() {
     } else {
       fetchCheckin();
     }
+    window.history.replaceState(null, "", "/");
   }, []);
 
   const content = useMemo(() => {
